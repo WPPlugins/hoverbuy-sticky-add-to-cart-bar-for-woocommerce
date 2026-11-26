@@ -1,0 +1,176 @@
+/* Hoverbuy sticky add-to-cart bar. Colours come from custom properties set under Design; unset ones inherit the theme. */
+.hoverbuy-bar {
+	position: fixed;
+	left: 0;
+	right: 0;
+	z-index: var(--hoverbuy-z, 9990);
+	box-sizing: border-box;
+	background: var(--hoverbuy-bg, var(--wp--preset--color--base, #fff));
+	color: var(--hoverbuy-text);
+	visibility: hidden;
+	transition: transform 0.25s ease, visibility 0s linear 0.25s;
+}
+.hoverbuy-bar--bottom {
+	bottom: 0;
+	transform: translateY(110%);
+	border-top: 1px solid var(--hoverbuy-border, rgba(0, 0, 0, 0.1));
+}
+.hoverbuy-bar--top {
+	top: 0;
+	transform: translateY(-110%);
+	border-bottom: 1px solid var(--hoverbuy-border, rgba(0, 0, 0, 0.1));
+}
+.hoverbuy-bar.hoverbuy-bar--visible {
+	visibility: visible;
+	transform: none;
+	transition: transform 0.25s ease, visibility 0s;
+}
+.hoverbuy-bar--shadow.hoverbuy-bar--bottom {
+	box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+}
+.hoverbuy-bar--shadow.hoverbuy-bar--top {
+	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+}
+.hoverbuy-bar__inner {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 10px 16px;
+}
+.hoverbuy-bar__part[hidden] {
+	display: none !important;
+}
+.hoverbuy-bar__part--image {
+	flex: none;
+}
+.hoverbuy-bar__img {
+	display: block;
+	width: 48px;
+	height: 48px;
+	max-width: none;
+	object-fit: cover;
+	border-radius: 4px;
+}
+.hoverbuy-bar__part--title {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hoverbuy-bar__part--rating .star-rating {
+	float: none;
+	margin: 0;
+}
+.hoverbuy-bar__part--stock:empty {
+	display: none;
+}
+.hoverbuy-bar__part--stock .stock {
+	margin: 0;
+	font-size: 0.875em;
+}
+.hoverbuy-bar__part--price {
+	margin-left: auto;
+	white-space: nowrap;
+	font-weight: 600;
+}
+.hoverbuy-bar__part--title + .hoverbuy-bar__part--price,
+.hoverbuy-bar__part--rating + .hoverbuy-bar__part--price,
+.hoverbuy-bar__part--stock + .hoverbuy-bar__part--price {
+	margin-left: 0;
+}
+.hoverbuy-bar__part--price del {
+	opacity: 0.6;
+	font-weight: 400;
+}
+.hoverbuy-bar__part--price ins {
+	text-decoration: none;
+}
+.hoverbuy-bar__qty-input {
+	box-sizing: border-box;
+	width: 4.5em;
+	margin: 0;
+	text-align: center;
+}
+.hoverbuy-bar__part--button {
+	flex: none;
+}
+.hoverbuy-bar__button {
+	margin: 0;
+	white-space: nowrap;
+	cursor: pointer;
+}
+#hoverbuy-bar.hoverbuy-bar--plain .hoverbuy-bar__button {
+	padding: 0.7em 1.4em;
+	border: 1px solid #1e1e1e;
+	border-radius: 4px;
+	background: #1e1e1e;
+	color: #fff;
+	font: inherit;
+	font-weight: 600;
+	line-height: 1.2;
+}
+#hoverbuy-bar.hoverbuy-bar--btn-bg .hoverbuy-bar__button {
+	background: var(--hoverbuy-btn-bg);
+	border-color: var(--hoverbuy-btn-bg);
+}
+#hoverbuy-bar.hoverbuy-bar--btn-color .hoverbuy-bar__button {
+	color: var(--hoverbuy-btn-color);
+}
+#hoverbuy-bar.hoverbuy-bar--radius .hoverbuy-bar__button {
+	border-radius: var(--hoverbuy-radius);
+}
+.hoverbuy-bar__button:focus-visible,
+.hoverbuy-bar__qty-input:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+.hoverbuy-bar__status:empty {
+	display: none;
+}
+.hoverbuy-bar__status {
+	flex: none;
+	font-size: 0.875em;
+}
+.hoverbuy-bar__status a {
+	color: inherit;
+	text-decoration: underline;
+}
+.hoverbuy-bar__sr {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(1px, 1px, 1px, 1px);
+	white-space: nowrap;
+}
+@media (max-width: 767px) {
+	.hoverbuy-bar__inner {
+		gap: 8px;
+		padding: 8px 12px;
+	}
+	.hoverbuy-bar--compact .hoverbuy-bar__part--title,
+	.hoverbuy-bar--compact .hoverbuy-bar__part--rating,
+	.hoverbuy-bar--compact .hoverbuy-bar__part--stock,
+	.hoverbuy-bar--compact .hoverbuy-bar__part--quantity {
+		display: none;
+	}
+	.hoverbuy-bar--compact .hoverbuy-bar__part--price {
+		flex: 1 1 auto;
+		margin-left: 0;
+	}
+	.hoverbuy-bar__img {
+		width: 40px;
+		height: 40px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.hoverbuy-bar,
+	.hoverbuy-bar.hoverbuy-bar--visible {
+		transition: none;
+	}
+}
