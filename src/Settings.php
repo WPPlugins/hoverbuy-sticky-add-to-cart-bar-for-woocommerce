@@ -19,8 +19,10 @@ final class Settings {
 
 	/**
 	 * Body or html classes that the cart drawers we know about add while they are open. Each one was
-	 * read from the plugin's own source: the WooCommerce Mini-Cart block, Side Cart WooCommerce
-	 * (XootiX), WPC Fly Cart, FunnelKit Cart and Modern Cart.
+	 * read from the plugin's own source: the WooCommerce Mini-Cart block's React drawer (`drawer-open`),
+	 * Side Cart WooCommerce (XootiX), WPC Fly Cart, FunnelKit Cart and Modern Cart. The Mini-Cart's
+	 * Interactivity API drawer (the default from WooCommerce 11) adds no class; bar.js catches it by
+	 * its inline scroll lock instead.
 	 */
 	const DRAWER_CLASSES = array( 'drawer-open', 'xoo-wsc-cart-active', 'woofc-show', 'fkcart-trigger-open', 'moderncart-trigger-open' );
 

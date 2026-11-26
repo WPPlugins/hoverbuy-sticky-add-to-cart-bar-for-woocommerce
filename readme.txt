@@ -4,7 +4,7 @@ Tags: sticky add to cart, add to cart button, floating add to cart, woocommerce 
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,29 +29,30 @@ The bar's button does not add anything to the cart by itself. It presses your pr
 * **Design.** Background, text, button background, button text and border colours (leave a colour empty to keep your theme's; an empty background or border uses the bar's light default), a soft shadow, the button text and the button corner radius. "Use theme button styles" (on by default) gives the button your theme's own button classes. The stacking order (z-index) is under Advanced.
 * **Live preview.** The settings screen shows one of your product pages with the bar (only you can see it) and applies your position, content and design changes before you save them.
 * **Accessible.** The bar is a labelled region, every control is reachable by keyboard, a hidden bar cannot receive focus, the bar never moves focus on its own and does not slide away while it holds keyboard focus, and animations are switched off when the visitor's system asks for reduced motion.
-* **Light.** One stylesheet and one script without dependencies, loaded only on product pages where the bar is shown. A chosen variation's price and stock status come from WooCommerce's own variation event, so the bar makes no AJAX requests of its own.
+* **Light.** One stylesheet and one script without dependencies, loaded only on product pages where the bar is shown. A chosen variation's price and stock status come from WooCommerce's own variation event (or, with the Add to Cart with Options block, from WooCommerce's own Product Price and Product Stock blocks), so the bar makes no AJAX requests of its own.
 
 = How it works =
 
 1. On a product page, Hoverbuy checks the settings, the product's own override, the product type, its categories and tags, and the visitor's device. If the bar should not appear, nothing is added to the page.
 2. If it should, the bar is printed after the product (or in the page footer when the template does not fire WooCommerce's `woocommerce_after_single_product` hook) and the script watches the real Add to cart button.
 3. The bar's quantity box already mirrors the form's. When the shopper clicks the bar's button, Hoverbuy presses the real Add to cart button or submits the product form with that button, and WooCommerce adds the product from that form.
-4. When the add is done without a page reload and WooCommerce's `added_to_cart` event fires, the bar shows "Added to cart." with a View cart link.
+4. When the add is done without a page reload and WooCommerce reports it (its `added_to_cart` event, or `wc-blocks_added_to_cart` after the Add to Cart with Options block's add), the bar shows "Added to cart." with a View cart link.
 
 The bar needs JavaScript; without it, shoppers simply use the normal product form.
 
 = Compatibility =
 
-* **Block themes.** The Single Product block template fires `woocommerce_after_single_product`, and the bar is printed there or in the footer.
-* **Page builders.** The bar looks for WooCommerce's add-to-cart form (`form.cart`) and its button (`.single_add_to_cart_button`) on the page. If your product template uses different markup, set your own form and button selectors under Advanced.
+* **Block themes.** The Single Product block template fires `woocommerce_after_single_product`, and the bar is printed there or in the footer. The bar works with both of WooCommerce's add-to-cart blocks: the default Add to Cart form block and the newer Add to Cart with Options block.
+* **Add to Cart with Options block.** The bar's button presses the block's own button, so the block adds the product the way it always does (through WooCommerce's Store API, or by submitting its form when an extension or the "Redirect to the cart page" option puts it in its classic form mode). The bar's quantity box and the block's stay in step. For a variable product the button reads "Choose options" until the block accepts the choice; the bar's price and stock status then follow the template's Product Price and Product Stock blocks, which WooCommerce's default templates include. Tested with WooCommerce 11.0 on simple, variable, grouped and external products.
+* **Page builders.** The bar looks for WooCommerce's add-to-cart form (`form.cart`, or the Add to Cart with Options block's form) and its button (`.single_add_to_cart_button`) on the page. If your product template uses different markup, set your own form and button selectors under Advanced.
 * **Product add-ons and custom fields.** Fields that other plugins add inside the product form are submitted with it, because the bar submits that same form.
-* **Variation swatches.** Swatch plugins that drive WooCommerce's own variation form update the bar too, because the bar listens to WooCommerce's `found_variation` and `reset_data` events.
-* **Side carts.** Hoverbuy sends no cart request of its own: the add goes through the product's form and WooCommerce. The bar hides while the page's html or body element carries a class from the "Cart drawer classes" list under Advanced. The default list covers the WooCommerce Mini-Cart block, Side Cart WooCommerce (XootiX), WPC Fly Cart, FunnelKit Cart and Modern Cart, each class taken from that plugin's own code; add the class your drawer uses if it is not there.
+* **Variation swatches.** Swatch plugins that drive WooCommerce's own variation form (the classic Add to Cart form) update the bar too, because the bar listens to WooCommerce's `found_variation` and `reset_data` events.
+* **Side carts.** Hoverbuy sends no cart request of its own: the add goes through the product's form and WooCommerce. The bar hides while the page's html or body element carries a class from the "Cart drawer classes" list under Advanced, and while a drawer locks the page's scrolling with an inline style, which is how the WooCommerce Mini-Cart block opens its drawer from WooCommerce 11. The default list covers Side Cart WooCommerce (XootiX), WPC Fly Cart, FunnelKit Cart and Modern Cart, each class taken from that plugin's own code, and the class the Mini-Cart block's older drawer adds; add the class your drawer uses if it is not there.
 
 = Developers =
 
 * Filters: `hoverbuy_should_render` (final say on rendering), `hoverbuy_bar_parts` (add, remove or reorder the bar's parts), `hoverbuy_bar_settings` (settings for one product's bar), `hoverbuy_contexts` (name => conditional callback for the pages where the bar may appear; the page's queried object must still be a product, and the default is `product` => `is_product`), `hoverbuy_bar_allowed_html` (tags allowed in parts), `hoverbuy_capability` (who can change the settings and open the preview; default `manage_woocommerce`).
-* Action: `hoverbuy_after_add` fires after a product added through the bar's button reaches the cart, with the cart item key, product id, quantity and variation id.
+* Action: `hoverbuy_after_add` fires after a product added through the bar's button reaches the cart, with the cart item key, product id, quantity and variation id. It needs the product form's own request: adds that the Add to Cart with Options block sends through the Store API (its default mode) do not fire it.
 * JavaScript: the bar dispatches a bubbling `hoverbuy_bar_clicked` event with `detail.productId` and `detail.state` (`ready` or `choose`).
 * Template: copy `templates/bar.php` to `yourtheme/hoverbuy/bar.php` to change the markup.
 
@@ -78,7 +79,7 @@ The bar needs JavaScript; without it, shoppers simply use the normal product for
 
 = Does it work with variable products? =
 
-Yes, in the free version. Until the shopper chooses a variation, the bar's button reads "Choose options", scrolls back to the product form and moves the keyboard focus to the first option the shopper can pick. After a choice, the bar shows that variation's price and stock status, and its button adds the variation with the quantity in the bar. Grouped and external products work too: the bar submits their form the same way (there is no quantity box in the bar for them).
+Yes, in the free version. Until the shopper chooses a variation, the bar's button reads "Choose options", scrolls back to the product form and moves the keyboard focus to the first option the shopper can pick. After a choice, the bar shows that variation's price and stock status, and its button adds the variation with the quantity in the bar. Grouped and external products work too: the bar presses their own button the same way (there is no quantity box in the bar for them).
 
 = My theme already has a sticky add to cart bar. How do I avoid two? =
 
@@ -86,7 +87,7 @@ Switch one of them off. Storefront has its own bar under Appearance → Customiz
 
 = Does it work with Elementor or other page-builder product templates? =
 
-It works when the product template contains WooCommerce's add-to-cart form: a `form.cart` with a `.single_add_to_cart_button` button, which is the markup WooCommerce's own add-to-cart template prints. If your template uses other markup, enter its form and button selectors under Advanced. If neither is found on the page, the bar stays hidden rather than showing a button that would do nothing.
+It works when the product template contains WooCommerce's add-to-cart form: a `form.cart` with a `.single_add_to_cart_button` button, which is the markup WooCommerce's own add-to-cart template prints, or the form of WooCommerce's Add to Cart with Options block. If your template uses other markup, enter its form and button selectors under Advanced. If neither is found on the page, the bar stays hidden rather than showing a button that would do nothing.
 
 = The bar does not appear on my product page. What can I check? =
 
@@ -94,7 +95,7 @@ The bar only appears on products that have an add-to-cart form (it does not appe
 
 = Does it work with side cart plugins? =
 
-Yes. The bar runs no add-to-cart request of its own; the product is added through the product's own form and WooCommerce. While a cart drawer is open the bar hides, as long as the drawer adds one of the classes listed under Advanced → Cart drawer classes to the page.
+Yes. The bar runs no add-to-cart request of its own; the product is added through the product's own form and WooCommerce. While a cart drawer is open the bar hides, as long as the drawer adds one of the classes listed under Advanced → Cart drawer classes to the page or locks the page's scrolling while it is open, as WooCommerce's Mini-Cart block does.
 
 = Does the device setting work with page caching? =
 
@@ -119,10 +120,18 @@ No. It has no tracking, sends nothing to its author or to any other outside serv
 
 == Changelog ==
 
+= 1.0.1 =
+* Fix: the bar now hides while the WooCommerce Mini-Cart block's drawer is open. From WooCommerce 11 that drawer adds no class to the page and locks its scrolling instead; with "Hide while a cart drawer is open" on, the bar now treats a scroll lock on the page as an open drawer.
+* New: support for WooCommerce's Add to Cart with Options block. The bar now appears on product templates that use it, presses the block's own button and keeps its quantity in step with the block's. For variable products it follows the block's choice, price and stock status.
+* Tweak: the "Cart drawer classes" help text explains the scroll-lock detection.
+
 = 1.0.0 =
 * Initial release: sticky add to cart bar that proxies the product's own form, button and scroll-distance triggers, variation price and stock sync, quantity sync, top or bottom position, device toggles and a compact phone layout, include and exclude conditions with a per-product override, design settings with a live preview, cart drawer hiding, and developer hooks.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Hides the bar while WooCommerce 11's Mini-Cart drawer is open, and adds support for the Add to Cart with Options block.
 
 = 1.0.0 =
 Initial release.

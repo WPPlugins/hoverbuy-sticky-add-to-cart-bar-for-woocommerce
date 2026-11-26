@@ -31,13 +31,17 @@
 		}
 		return false;
 	};
-	// The product's own form: a theme's floating add-to-cart bar can hold an earlier form.cart (OceanWP).
-	const forms = all( cfg.formSelector, 'form.cart' );
+	// The product's own form: WooCommerce's form.cart, or the Add to Cart with Options block's form, which has no
+	// cart class in its default mode. A theme's floating add-to-cart bar can hold an earlier form.cart (OceanWP).
+	const forms = all( cfg.formSelector, 'form.cart, form.wc-block-add-to-cart-with-options' );
 	const form = forms.find( ( f ) => ! inFixed( f ) && find( f, cfg.buttonSelector, '.single_add_to_cart_button' ) ) || forms[ 0 ];
 	const real = form && find( form, cfg.buttonSelector, '.single_add_to_cart_button' );
 	if ( ! cfg.preview && ! real ) {
 		return; // No real form and button to proxy.
 	}
+	// The Add to Cart with Options block keeps its state in the Interactivity API and sends its own Store API request.
+	const block = !! form && form.classList.contains( 'wc-block-add-to-cart-with-options' );
+	const later = ( fn ) => requestAnimationFrame( () => setTimeout( fn, 0 ) ); // After the block has re-rendered.
 	if ( bar.parentNode !== document.body ) {
 		document.body.appendChild( bar ); // Transformed ancestors would break position: fixed.
 	}
@@ -50,6 +54,7 @@
 	const formQty = form && form.querySelector( 'input[name="quantity"]' );
 	let qty = bar.querySelector( '.hoverbuy-bar__qty-input' );
 	let state = bar.getAttribute( 'data-hoverbuy-state' ) || 'ready';
+	let pending = false; // A bar click whose block add has not reported back yet.
 
 	const setState = ( next ) => {
 		state = next;
@@ -57,6 +62,14 @@
 		btn.textContent = 'choose' === next ? cfg.i18n.choose : cfg.i18n.add;
 	};
 	const make = ( tag, props ) => Object.assign( document.createElement( tag ), props );
+	const paint = ( p, st ) => {
+		if ( price ) {
+			price.innerHTML = p;
+		}
+		if ( stock ) {
+			stock.innerHTML = st;
+		}
+	};
 	const setNote = ( text ) => {
 		if ( note ) {
 			note.textContent = '';
@@ -83,22 +96,43 @@
 			formQty.value = qty.value;
 			fire( formQty, 'input' );
 			fire( formQty, 'change' );
+			if ( block ) {
+				formQty.dispatchEvent( new Event( 'blur' ) ); // The block reads its quantity box on blur only.
+			}
 		} );
 		formQty.addEventListener( 'input', pull );
 		formQty.addEventListener( 'change', pull );
+		if ( block ) {
+			form.addEventListener( 'click', () => later( pull ) ); // Its +/- buttons set the box's value without an event.
+		}
+	}
+
+	// The block's variable products: no jQuery variation events. The form carries is-invalid until the choice is a
+	// purchasable variation, and the template's Product Price and Product Stock blocks re-render for that variation.
+	if ( block && 'choose' === state ) {
+		const own = ( selector ) => all( selector ).find( ( el ) => ! el.closest( '.wp-block-woocommerce-product-template' ) );
+		const priceBlock = own( '.wp-block-woocommerce-product-price[data-wp-interactive]' );
+		const stockBlock = own( '.wp-block-woocommerce-product-stock-indicator[data-wp-interactive]' );
+		const follow = () => {
+			const ok = ! form.classList.contains( 'is-invalid' );
+			const amount = priceBlock && ( priceBlock.querySelector( '.wc-block-components-product-price' ) || priceBlock );
+			const text = ok && stockBlock ? stockBlock.textContent.trim() : '';
+			paint( ok && amount ? amount.innerHTML : base.price, ok ? '' : base.stock );
+			if ( text && stock ) {
+				const level = /wc-block-components-product-stock-indicator--([\w-]+)/.exec( stockBlock.className );
+				stock.append( make( 'p', { className: 'stock ' + ( level ? level[ 1 ] : 'in-stock' ), textContent: text } ) );
+			}
+			setState( ok ? 'ready' : 'choose' );
+		};
+		const mo = new MutationObserver( follow );
+		mo.observe( form, { attributes: true, attributeFilter: [ 'class' ] } );
+		[ priceBlock, stockBlock ].forEach( ( el ) => el && mo.observe( el, { attributes: true, childList: true, characterData: true, subtree: true } ) );
+		follow();
 	}
 
 	// WooCommerce's jQuery events: variations (swatch plugins too) and AJAX add to cart.
 	if ( typeof jQuery !== 'undefined' && form ) {
 		const $form = jQuery( form );
-		const paint = ( p, st ) => {
-			if ( price ) {
-				price.innerHTML = p;
-			}
-			if ( stock ) {
-				stock.innerHTML = st;
-			}
-		};
 		$form.on( 'found_variation', ( e, v ) => {
 			paint( v.price_html || base.price, v.availability_html || '' );
 			if ( qty ) {
@@ -117,6 +151,14 @@
 		jQuery( document.body ).on( 'adding_to_cart', () => setNote( '' ) );
 		jQuery( document.body ).on( 'added_to_cart', () => setNote( cfg.i18n.added ) );
 	}
+	// Block adds go through the Store API and report with this event instead. It also fires for other Store API
+	// changes (a quantity edited in the Mini-Cart), so only an add the bar started counts.
+	document.body.addEventListener( 'wc-blocks_added_to_cart', () => {
+		if ( pending ) {
+			pending = false;
+			setNote( cfg.i18n.added );
+		}
+	} );
 
 	btn.addEventListener( 'click', () => {
 		bar.dispatchEvent( new CustomEvent( 'hoverbuy_bar_clicked', { bubbles: true, detail: { productId: cfg.productId, state } } ) );
@@ -127,13 +169,19 @@
 			const reduce = matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 			form.scrollIntoView( { behavior: reduce ? 'auto' : 'smooth', block: 'center' } );
 			// The first visible option control: the select, or a swatch plugin's focusable item when it hides the select.
-			const control = [ ...form.querySelectorAll( '.variations select, .variations input:not([type="hidden"]), .variations button, .variations [tabindex]:not([tabindex="-1"]), select' ) ].find( ( el ) => el.getClientRects().length );
+			const control = [
+				...form.querySelectorAll(
+					'.variations select, .variations input:not([type="hidden"]), .variations button, .variations [tabindex]:not([tabindex="-1"]), ' +
+						'.wp-block-woocommerce-add-to-cart-with-options-variation-selector select, .wp-block-woocommerce-add-to-cart-with-options-variation-selector button, select'
+				),
+			].find( ( el ) => el.getClientRects().length && ! el.disabled );
 			if ( control ) {
 				control.focus( { preventScroll: true } );
 			}
 			return;
 		}
 		setNote( '' );
+		pending = block;
 		// The attribution flag rides along only on POST forms: an external product's GET form leads to
 		// another site, where an extra query argument could break a signed affiliate link.
 		const flag = 'post' === form.method ? form.appendChild( make( 'input', { type: 'hidden', name: 'hoverbuy_source', value: '1' } ) ) : null;
@@ -155,7 +203,12 @@
 	let ticking = false;
 
 	const html = document.documentElement;
-	const drawerOpen = () => cfg.drawerClasses.some( ( c ) => html.classList.contains( c ) || document.body.classList.contains( c ) );
+	const lock = /^(hidden|clip)$/;
+	const locked = ( el ) => lock.test( el.style.overflow ) || lock.test( el.style.overflowY );
+	// A drawer marks the page with a class, or only locks its scrolling inline, as WooCommerce 11's Mini-Cart does.
+	const drawerOpen = () =>
+		cfg.drawerClasses.some( ( c ) => html.classList.contains( c ) || document.body.classList.contains( c ) ) ||
+		( !! cfg.hideWithDrawers && ( locked( html ) || locked( document.body ) ) );
 	const deviceOn = () => {
 		const w = innerWidth;
 		return !! cfg.devices[ w < 768 ? 'mobile' : w <= 1024 ? 'tablet' : 'desktop' ];
@@ -248,9 +301,9 @@
 	window.addEventListener( 'scroll', schedule, { passive: true } );
 	window.addEventListener( 'resize', schedule );
 	bar.addEventListener( 'focusout', schedule );
-	if ( cfg.drawerClasses.length ) {
+	if ( cfg.hideWithDrawers || cfg.drawerClasses.length ) {
 		const mo = new MutationObserver( schedule );
-		[ html, document.body ].forEach( ( n ) => mo.observe( n, { attributes: true, attributeFilter: [ 'class' ] } ) );
+		[ html, document.body ].forEach( ( n ) => mo.observe( n, { attributes: true, attributeFilter: [ 'class', 'style' ] } ) );
 	}
 	update();
 } )();

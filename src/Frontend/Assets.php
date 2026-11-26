@@ -111,24 +111,25 @@ class Assets {
 		$product  = $state['product'];
 		$settings = $state['settings'];
 		return array(
-			'productId'      => $product->get_id(),
-			'type'           => $product->get_type(),
-			'formSelector'   => '' !== (string) $settings['form_selector'] ? (string) $settings['form_selector'] : 'form.cart',
-			'buttonSelector' => '' !== (string) $settings['button_selector'] ? (string) $settings['button_selector'] : '.single_add_to_cart_button',
-			'headerSelector' => (string) $settings['header_selector'],
-			'trigger'        => (string) $settings['trigger'],
-			'offset'         => (int) $settings['offset'],
-			'hideOnScrollUp' => ! empty( $settings['hide_on_scroll_up'] ),
-			'drawerClasses'  => ! empty( $settings['hide_with_drawers'] ) ? array_values( (array) $settings['drawer_classes'] ) : array(),
-			'position'       => 'top' === $settings['position'] ? 'top' : 'bottom',
-			'devices'        => array(
+			'productId'       => $product->get_id(),
+			'type'            => $product->get_type(),
+			'formSelector'    => '' !== (string) $settings['form_selector'] ? (string) $settings['form_selector'] : 'form.cart',
+			'buttonSelector'  => '' !== (string) $settings['button_selector'] ? (string) $settings['button_selector'] : '.single_add_to_cart_button',
+			'headerSelector'  => (string) $settings['header_selector'],
+			'trigger'         => (string) $settings['trigger'],
+			'offset'          => (int) $settings['offset'],
+			'hideOnScrollUp'  => ! empty( $settings['hide_on_scroll_up'] ),
+			'hideWithDrawers' => ! empty( $settings['hide_with_drawers'] ),
+			'drawerClasses'   => ! empty( $settings['hide_with_drawers'] ) ? array_values( (array) $settings['drawer_classes'] ) : array(),
+			'position'        => 'top' === $settings['position'] ? 'top' : 'bottom',
+			'devices'         => array(
 				'desktop' => ! empty( $settings['show_desktop'] ),
 				'tablet'  => ! empty( $settings['show_tablet'] ),
 				'mobile'  => ! empty( $settings['show_mobile'] ),
 			),
-			'preview'        => (bool) $state['preview'],
-			'cartUrl'        => wc_get_cart_url(),
-			'i18n'           => array(
+			'preview'         => (bool) $state['preview'],
+			'cartUrl'         => wc_get_cart_url(),
+			'i18n'            => array(
 				'add'      => $this->renderer->button_label( $product, $settings ),
 				'choose'   => Renderer::choose_label(),
 				'added'    => __( 'Added to cart.', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),

@@ -362,7 +362,7 @@ class SettingsPage {
 					'drawer_classes'  => array(
 						'type'        => 'classes',
 						'label'       => __( 'Cart drawer classes', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
-						'description' => __( 'One per line. While the page’s html or body element has one of these classes, the bar hides. The defaults cover the WooCommerce Mini-Cart block, Side Cart WooCommerce (XootiX), WPC Fly Cart, FunnelKit Cart and Modern Cart.', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
+						'description' => __( 'One per line. While the page’s html or body element has one of these classes, the bar hides. The defaults cover Side Cart WooCommerce (XootiX), WPC Fly Cart, FunnelKit Cart, Modern Cart and the older WooCommerce Mini-Cart drawer. A drawer that adds no class but locks the page’s scrolling, like the Mini-Cart block’s drawer in WooCommerce 11, hides the bar too.', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
 					'keep_data'       => array(
 						'type'  => 'checkbox',
