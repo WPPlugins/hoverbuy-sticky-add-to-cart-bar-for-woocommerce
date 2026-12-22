@@ -150,6 +150,14 @@ final class Settings {
 				'type'    => 'text',
 				'default' => '',
 			),
+			'buy_now'            => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'buy_now_label'      => array(
+				'type'    => 'text',
+				'default' => '',
+			),
 			'bg_color'           => array(
 				'type'    => 'color',
 				'default' => '',

@@ -88,6 +88,7 @@ class Assets {
 					array(
 						'origin'       => ( $admin['scheme'] ?? 'https' ) . '://' . ( $admin['host'] ?? '' ) . $port,
 						'productLabel' => (string) $state['product']->single_add_to_cart_text(),
+						'buyNowLabel'  => $this->renderer->buy_now_label( array() ),
 						'themeClasses' => Renderer::theme_button_classes(),
 					)
 				) . ';',
@@ -129,11 +130,14 @@ class Assets {
 			),
 			'preview'         => (bool) $state['preview'],
 			'cartUrl'         => wc_get_cart_url(),
+			'buyNow'          => $this->renderer->shows_buy_now( $product, $settings ),
+			'checkoutUrl'     => $this->display->buy_now_url( $product->get_id() ),
 			'i18n'            => array(
 				'add'      => $this->renderer->button_label( $product, $settings ),
 				'choose'   => Renderer::choose_label(),
 				'added'    => __( 'Added to cart.', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 				'viewCart' => __( 'View cart', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
+				'buyNow'   => $this->renderer->buy_now_label( $settings ),
 			),
 		);
 	}

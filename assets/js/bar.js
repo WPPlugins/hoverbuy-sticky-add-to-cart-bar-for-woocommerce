@@ -47,6 +47,7 @@
 	}
 
 	const btn = bar.querySelector( '.hoverbuy-bar__button' );
+	const buy = bar.querySelector( '[data-hoverbuy-buy-now]' );
 	const note = bar.querySelector( '.hoverbuy-bar__status' );
 	const price = part( 'price' );
 	const stock = part( 'stock' );
@@ -55,11 +56,30 @@
 	let qty = bar.querySelector( '.hoverbuy-bar__qty-input' );
 	let state = bar.getAttribute( 'data-hoverbuy-state' ) || 'ready';
 	let pending = false; // A bar click whose block add has not reported back yet.
+	let buying = false; // That click was Buy now: the add that reports back next opens checkout.
 
+	const showBuy = () => {
+		if ( buy ) {
+			buy.hidden = ! cfg.buyNow || 'choose' === state;
+		}
+	};
 	const setState = ( next ) => {
 		state = next;
 		bar.setAttribute( 'data-hoverbuy-state', next );
 		btn.textContent = 'choose' === next ? cfg.i18n.choose : cfg.i18n.add;
+		showBuy();
+	};
+	bar.hoverbuyShowBuy = showBuy; // The preview calls it after changing cfg.buyNow.
+	// After an add that Buy now started: checkout, unless a hoverbuy_buy_now_go listener cancels the navigation.
+	const checkout = () => {
+		if ( ! buying ) {
+			return;
+		}
+		buying = false;
+		const go = new CustomEvent( 'hoverbuy_buy_now_go', { bubbles: true, cancelable: true, detail: { productId: cfg.productId, url: cfg.checkoutUrl } } );
+		if ( bar.dispatchEvent( go ) ) {
+			location.assign( cfg.checkoutUrl );
+		}
 	};
 	const make = ( tag, props ) => Object.assign( document.createElement( tag ), props );
 	const paint = ( p, st ) => {
@@ -107,14 +127,17 @@
 		}
 	}
 
-	// The block's variable products: no jQuery variation events. The form carries is-invalid until the choice is a
-	// purchasable variation, and the template's Product Price and Product Stock blocks re-render for that variation.
+	// The block's variable products: no jQuery variation events. Before WooCommerce 11.0.1 the form carries is-invalid
+	// until the choice is a purchasable variation. From 11.0.1 that class no longer appears before a failed add, so each
+	// attribute's hidden attribute_* input (bound to the chosen value, for chips and dropdowns alike) must be filled
+	// too. The template's Product Price and Product Stock blocks re-render for the chosen variation.
 	if ( block && 'choose' === state ) {
+		const attrs = [ ...form.querySelectorAll( 'input[type="hidden"][name^="attribute_"]' ) ];
 		const own = ( selector ) => all( selector ).find( ( el ) => ! el.closest( '.wp-block-woocommerce-product-template' ) );
 		const priceBlock = own( '.wp-block-woocommerce-product-price[data-wp-interactive]' );
 		const stockBlock = own( '.wp-block-woocommerce-product-stock-indicator[data-wp-interactive]' );
 		const follow = () => {
-			const ok = ! form.classList.contains( 'is-invalid' );
+			const ok = ! form.classList.contains( 'is-invalid' ) && attrs.every( ( input ) => '' !== input.value );
 			const amount = priceBlock && ( priceBlock.querySelector( '.wc-block-components-product-price' ) || priceBlock );
 			const text = ok && stockBlock ? stockBlock.textContent.trim() : '';
 			paint( ok && amount ? amount.innerHTML : base.price, ok ? '' : base.stock );
@@ -125,7 +148,10 @@
 			setState( ok ? 'ready' : 'choose' );
 		};
 		const mo = new MutationObserver( follow );
-		mo.observe( form, { attributes: true, attributeFilter: [ 'class' ] } );
+		// The value binding sets a property, which no observer sees: also watch the chips' aria-checked and
+		// re-check after a dropdown change.
+		mo.observe( form, { attributes: true, subtree: true, attributeFilter: [ 'class', 'aria-checked', 'value' ] } );
+		form.addEventListener( 'change', () => later( follow ) );
 		[ priceBlock, stockBlock ].forEach( ( el ) => el && mo.observe( el, { attributes: true, childList: true, characterData: true, subtree: true } ) );
 		follow();
 	}
@@ -149,7 +175,10 @@
 			jQuery( formQty ).on( 'change input', pull ); // Theme +/- buttons fire jQuery events only.
 		}
 		jQuery( document.body ).on( 'adding_to_cart', () => setNote( '' ) );
-		jQuery( document.body ).on( 'added_to_cart', () => setNote( cfg.i18n.added ) );
+		jQuery( document.body ).on( 'added_to_cart', () => {
+			setNote( cfg.i18n.added );
+			checkout();
+		} );
 	}
 	// Block adds go through the Store API and report with this event instead. It also fires for other Store API
 	// changes (a quantity edited in the Mini-Cart), so only an add the bar started counts.
@@ -157,11 +186,26 @@
 		if ( pending ) {
 			pending = false;
 			setNote( cfg.i18n.added );
+			checkout();
 		}
 	} );
+	// A failed add reports nothing. Once the shopper turns to anything outside the bar (the Mini-Cart, the
+	// product form), a later cart event is not that Buy now's add.
+	[ 'pointerdown', 'keydown' ].forEach( ( type ) =>
+		document.addEventListener(
+			type,
+			( e ) => {
+				if ( ! bar.contains( e.target ) ) {
+					buying = false;
+				}
+			},
+			true
+		)
+	);
 
-	btn.addEventListener( 'click', () => {
-		bar.dispatchEvent( new CustomEvent( 'hoverbuy_bar_clicked', { bubbles: true, detail: { productId: cfg.productId, state } } ) );
+	const press = ( buyNow ) => {
+		bar.dispatchEvent( new CustomEvent( 'hoverbuy_bar_clicked', { bubbles: true, detail: { productId: cfg.productId, state, buyNow } } ) );
+		buying = false; // Every click starts over: an earlier Buy now that never reported back is forgotten.
 		if ( ! real ) {
 			return;
 		}
@@ -182,16 +226,27 @@
 		}
 		setNote( '' );
 		pending = block;
-		// The attribution flag rides along only on POST forms: an external product's GET form leads to
-		// another site, where an extra query argument could break a signed affiliate link.
-		const flag = 'post' === form.method ? form.appendChild( make( 'input', { type: 'hidden', name: 'hoverbuy_source', value: '1' } ) ) : null;
+		buying = buyNow;
+		// The flags ride along only on POST forms: an external product's GET form leads to another site, where
+		// an extra query argument could break a signed affiliate link. hoverbuy_buy_now makes the server send a
+		// successful classic add to checkout.
+		const flags = [];
+		if ( 'post' === form.method ) {
+			flags.push( form.appendChild( make( 'input', { type: 'hidden', name: 'hoverbuy_source', value: '1' } ) ) );
+			if ( buyNow ) {
+				flags.push( form.appendChild( make( 'input', { type: 'hidden', name: 'hoverbuy_buy_now', value: '1' } ) ) );
+			}
+		}
 		// A click on the real button: click handlers (themes, side carts) run first, then the form's own
 		// submit with that button, so every add takes the path the product's own button takes.
 		real.click();
-		if ( flag ) {
-			flag.remove();
-		}
-	} );
+		flags.forEach( ( f ) => f.remove() );
+	};
+	btn.addEventListener( 'click', () => press( false ) );
+	if ( buy ) {
+		buy.addEventListener( 'click', () => press( true ) );
+	}
+	showBuy();
 
 	// When to show.
 	const io = 'IntersectionObserver' in window && 'button' === cfg.trigger && real;

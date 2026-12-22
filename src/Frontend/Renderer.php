@@ -64,7 +64,7 @@ class Renderer {
 			}
 			$parts[ $name ] = $this->wrap( $name, $inner, ! $on );
 		}
-		$parts['button'] = $this->wrap( 'button', $this->button( $product, $settings ), false );
+		$parts['button'] = $this->wrap( 'button', $this->button( $product, $settings ) . $this->buy_now( $product, $settings, $preview ), false );
 
 		/**
 		 * Filters the bar's parts. Add, remove or reorder entries; each value is HTML that is passed
@@ -169,6 +169,53 @@ class Renderer {
 		}
 		$label = 'choose' === $this->initial_state( $product ) ? self::choose_label() : $this->button_label( $product, $settings );
 		return sprintf( '<button type="button" class="%1$s">%2$s</button>', esc_attr( implode( ' ', $classes ) ), esc_html( $label ) );
+	}
+
+	/**
+	 * The Buy now button, after the proxy button in the same part. Hidden while the product waits for a
+	 * variation; in the preview it is also rendered (hidden) while the setting is off so the toggle can show it.
+	 *
+	 * @param \WC_Product          $product  Product.
+	 * @param array<string, mixed> $settings Settings.
+	 * @param bool                 $preview  Preview mode.
+	 */
+	private function buy_now( \WC_Product $product, array $settings, bool $preview ): string {
+		$on = $this->shows_buy_now( $product, $settings );
+		if ( ! $on && ! ( $preview && $this->shows_buy_now( $product, array( 'buy_now' => true ) ) ) ) {
+			return '';
+		}
+		$classes = array( 'hoverbuy-bar__buy-now' );
+		if ( ! empty( $settings['theme_button'] ) ) {
+			$classes = array_merge( $classes, self::theme_button_classes() );
+		}
+		$hidden = ! $on || 'choose' === $this->initial_state( $product );
+		return sprintf(
+			'<button type="button" class="%1$s" data-hoverbuy-buy-now%2$s>%3$s</button>',
+			esc_attr( implode( ' ', $classes ) ),
+			$hidden ? ' hidden' : '',
+			esc_html( $this->buy_now_label( $settings ) )
+		);
+	}
+
+	/**
+	 * Whether the bar has a Buy now button for this product: the setting is on and the product's own
+	 * button stays on this site (external products link elsewhere).
+	 *
+	 * @param \WC_Product          $product  Product.
+	 * @param array<string, mixed> $settings Settings.
+	 */
+	public function shows_buy_now( \WC_Product $product, array $settings ): bool {
+		return ! empty( $settings['buy_now'] ) && ! $product->is_type( 'external' );
+	}
+
+	/**
+	 * Buy now text: the Design setting, or "Buy now".
+	 *
+	 * @param array<string, mixed> $settings Settings.
+	 */
+	public function buy_now_label( array $settings ): string {
+		$label = isset( $settings['buy_now_label'] ) ? trim( (string) $settings['buy_now_label'] ) : '';
+		return '' !== $label ? $label : __( 'Buy now', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' );
 	}
 
 	/**

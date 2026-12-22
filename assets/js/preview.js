@@ -10,6 +10,7 @@
 		return;
 	}
 	const button = bar.querySelector( '.hoverbuy-bar__button' );
+	const buy = bar.querySelector( '[data-hoverbuy-buy-now]' );
 	const saved = document.getElementById( 'hoverbuy-bar-inline-css' );
 	const parts = [ 'image', 'title', 'rating', 'stock', 'price', 'quantity' ];
 
@@ -46,9 +47,7 @@
 			'hoverbuy-bar--radius': '' !== s.radius && undefined !== s.radius,
 		};
 		Object.keys( flags ).forEach( ( name ) => bar.classList.toggle( name, flags[ name ] ) );
-		if ( button ) {
-			( cfg.themeClasses || [] ).forEach( ( name ) => button.classList.toggle( name, !! s.theme_button ) );
-		}
+		[ button, buy ].forEach( ( el ) => el && ( cfg.themeClasses || [] ).forEach( ( name ) => el.classList.toggle( name, !! s.theme_button ) ) );
 		parts.forEach( ( name ) => {
 			const el = bar.querySelector( '[data-hoverbuy-part="' + name + '"]' );
 			if ( el ) {
@@ -60,6 +59,14 @@
 			window.hoverbuyBar.i18n.add = ( s.button_label || '' ).trim() || cfg.productLabel;
 			if ( button && 'choose' !== bar.getAttribute( 'data-hoverbuy-state' ) ) {
 				button.textContent = window.hoverbuyBar.i18n.add;
+			}
+			window.hoverbuyBar.buyNow = !! s.buy_now && !! buy;
+			window.hoverbuyBar.i18n.buyNow = ( s.buy_now_label || '' ).trim() || cfg.buyNowLabel;
+			if ( buy ) {
+				buy.textContent = window.hoverbuyBar.i18n.buyNow;
+				if ( bar.hoverbuyShowBuy ) {
+					bar.hoverbuyShowBuy();
+				}
 			}
 		}
 		window.dispatchEvent( new Event( 'resize' ) ); // Let the bar re-measure its position.

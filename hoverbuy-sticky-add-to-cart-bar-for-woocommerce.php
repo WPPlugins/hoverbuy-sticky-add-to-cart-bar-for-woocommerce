@@ -3,7 +3,7 @@
  * Plugin Name: Hoverbuy – Sticky Add to Cart Bar for WooCommerce
  * Plugin URI: https://emtiazzahid.github.io/plugins/hoverbuy-sticky-add-to-cart-bar-for-woocommerce/
  * Description: A sticky add to cart bar with image, price, quantity and button that appears when the real button scrolls away. Variable products work too.
- * Version: 1.0.1
+ * Version: 1.1.0
  * Requires at least: 6.6
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HOVERBUY_VERSION', '1.0.1' );
+define( 'HOVERBUY_VERSION', '1.1.0' );
 define( 'HOVERBUY_FILE', __FILE__ );
 define( 'HOVERBUY_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HOVERBUY_URL', plugin_dir_url( __FILE__ ) );

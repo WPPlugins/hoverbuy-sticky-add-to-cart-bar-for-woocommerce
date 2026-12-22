@@ -4,7 +4,7 @@ Tags: sticky add to cart, add to cart button, floating add to cart, woocommerce 
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,7 @@ The bar's button does not add anything to the cart by itself. It presses your pr
 
 * **Appears when it matters.** By default the bar shows once the real Add to cart button has scrolled out of view (watched with the browser's IntersectionObserver). You can switch to "after the visitor scrolls a set distance" instead; that mode is also the fallback in browsers without IntersectionObserver.
 * **Variable products in the free version.** Until a variation is chosen the button reads "Choose options" and takes the shopper back to the product form. Once a variation is chosen, the bar's price and stock status follow it and the button adds that variation.
+* **Optional Buy now button.** A second button next to Add to cart that adds the product through the product's own Add to cart button, then opens the checkout. Off by default; not shown for external products.
 * **Quantity in step with the form.** The bar's quantity box and the product form's quantity box mirror each other, including the minimum and maximum the form allows.
 * **Top or bottom.** At the top, the bar sits below the WordPress admin bar and below a full-width fixed or sticky header. At the bottom, it sits above a full-width bar fixed to the bottom of the screen, such as a mobile navigation bar.
 * **Optional hiding.** Hide the bar while the visitor scrolls up, and while a cart drawer or side cart is open.
@@ -51,9 +52,9 @@ The bar needs JavaScript; without it, shoppers simply use the normal product for
 
 = Developers =
 
-* Filters: `hoverbuy_should_render` (final say on rendering), `hoverbuy_bar_parts` (add, remove or reorder the bar's parts), `hoverbuy_bar_settings` (settings for one product's bar), `hoverbuy_contexts` (name => conditional callback for the pages where the bar may appear; the page's queried object must still be a product, and the default is `product` => `is_product`), `hoverbuy_bar_allowed_html` (tags allowed in parts), `hoverbuy_capability` (who can change the settings and open the preview; default `manage_woocommerce`).
+* Filters: `hoverbuy_should_render` (final say on rendering), `hoverbuy_buy_now_url` (where Buy now sends the shopper after the add, with the checkout URL and the product id; only a URL on your own site is used, anything else falls back to the checkout page), `hoverbuy_bar_parts` (add, remove or reorder the bar's parts), `hoverbuy_bar_settings` (settings for one product's bar), `hoverbuy_contexts` (name => conditional callback for the pages where the bar may appear; the page's queried object must still be a product, and the default is `product` => `is_product`), `hoverbuy_bar_allowed_html` (tags allowed in parts), `hoverbuy_capability` (who can change the settings and open the preview; default `manage_woocommerce`).
 * Action: `hoverbuy_after_add` fires after a product added through the bar's button reaches the cart, with the cart item key, product id, quantity and variation id. It needs the product form's own request: adds that the Add to Cart with Options block sends through the Store API (its default mode) do not fire it.
-* JavaScript: the bar dispatches a bubbling `hoverbuy_bar_clicked` event with `detail.productId` and `detail.state` (`ready` or `choose`).
+* JavaScript: the bar dispatches a bubbling `hoverbuy_bar_clicked` event with `detail.productId`, `detail.state` (`ready` or `choose`) and `detail.buyNow` (true when the Buy now button was clicked). Just before Buy now opens the checkout after an add without a page reload, it dispatches a bubbling, cancelable `hoverbuy_buy_now_go` event with `detail.productId` and `detail.url`; cancel it to stay on the page.
 * Template: copy `templates/bar.php` to `yourtheme/hoverbuy/bar.php` to change the markup.
 
 = More plugins by Emtiaz Zahid =
@@ -80,6 +81,10 @@ The bar needs JavaScript; without it, shoppers simply use the normal product for
 = Does it work with variable products? =
 
 Yes, in the free version. Until the shopper chooses a variation, the bar's button reads "Choose options", scrolls back to the product form and moves the keyboard focus to the first option the shopper can pick. After a choice, the bar shows that variation's price and stock status, and its button adds the variation with the quantity in the bar. Grouped and external products work too: the bar presses their own button the same way (there is no quantity box in the bar for them).
+
+= Can the bar have a Buy now button? =
+
+Yes. It is off by default: turn it on under WooCommerce → Sticky Add to Cart → Design → Buy now, where you can also change its text (empty means "Buy now"). Buy now does what the bar's Add to cart button does, pressing the product's own Add to cart button so WooCommerce adds the product with its quantity, variation and any add-on fields, and then opens the checkout instead of staying on the page. If WooCommerce refuses the add (not enough stock, a required field left empty), the shopper stays on the product page with WooCommerce's message. Products already in the cart stay there. Buy now is not shown for external products, whose button leads to another site, and until a variable product has a variation chosen. Developers can send shoppers to another page on the same site, such as a one-page checkout, with the `hoverbuy_buy_now_url` filter.
 
 = My theme already has a sticky add to cart bar. How do I avoid two? =
 
@@ -117,8 +122,14 @@ No. It has no tracking, sends nothing to its author or to any other outside serv
 4. Display settings: when the bar appears, where it sits and on which devices.
 5. Conditions: show the bar everywhere or only where it helps, by product, category, tag or type.
 6. Design settings with the live preview, updated before you save.
+7. An optional Buy now button next to Add to cart adds the product and opens the checkout.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: optional Buy now button. A second button in the bar that adds the product through the product's own Add to cart button and then opens the checkout. Off by default; turn it on under Design → Buy now. Not shown for external products, and hidden until a variable product has a variation chosen.
+* New: `hoverbuy_buy_now_url` filter, `detail.buyNow` on the `hoverbuy_bar_clicked` event and a cancelable `hoverbuy_buy_now_go` event for developers.
+* Fix: on WooCommerce 11.0.1, with the Add to Cart with Options block, the bar on a variable product now reads "Choose options" until every option is chosen. It used to read "Add to cart" from the start.
 
 = 1.0.1 =
 * Fix: the bar now hides while the WooCommerce Mini-Cart block's drawer is open. From WooCommerce 11 that drawer adds no class to the page and locks its scrolling instead; with "Hide while a cart drawer is open" on, the bar now treats a scroll lock on the page as an open drawer.
@@ -129,6 +140,9 @@ No. It has no tracking, sends nothing to its author or to any other outside serv
 * Initial release: sticky add to cart bar that proxies the product's own form, button and scroll-distance triggers, variation price and stock sync, quantity sync, top or bottom position, device toggles and a compact phone layout, include and exclude conditions with a per-product override, design settings with a live preview, cart drawer hiding, and developer hooks.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds an optional Buy now button that opens the checkout after the add, and fixes "Choose options" on the Add to Cart with Options block in WooCommerce 11.0.1.
 
 = 1.0.1 =
 Hides the bar while WooCommerce 11's Mini-Cart drawer is open, and adds support for the Add to Cart with Options block.

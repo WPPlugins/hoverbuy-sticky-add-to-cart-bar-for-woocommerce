@@ -65,6 +65,7 @@ class Display {
 		add_action( 'woocommerce_after_single_product', array( $this, 'print_after_product' ), 50 );
 		add_action( 'wp_footer', array( $this, 'print_bar' ), 20 );
 		add_action( 'woocommerce_add_to_cart', array( $this, 'after_add' ), 20, 4 );
+		add_filter( 'woocommerce_add_to_cart_redirect', array( $this, 'buy_now_redirect' ), 20, 2 );
 	}
 
 	/**
@@ -192,5 +193,45 @@ class Display {
 		 * @param int    $variation_id  Variation id (0 for none).
 		 */
 		do_action( 'hoverbuy_after_add', (string) $cart_item_key, (int) $product_id, (int) $quantity, (int) $variation_id );
+	}
+
+	/**
+	 * Where Buy now sends the shopper: the checkout page, or a same-site URL from hoverbuy_buy_now_url.
+	 *
+	 * @param int $product_id Product id (0 when unknown).
+	 */
+	public function buy_now_url( int $product_id ): string {
+		$checkout = (string) wc_get_checkout_url();
+
+		/**
+		 * Filters where the bar's Buy now button sends the shopper after the product was added, for
+		 * example a one-page checkout. Only URLs on this site are used; anything else falls back to
+		 * the checkout page.
+		 *
+		 * @param string $url        Checkout URL.
+		 * @param int    $product_id Product id (0 when unknown).
+		 */
+		$url = apply_filters( 'hoverbuy_buy_now_url', $checkout, $product_id );
+		return (string) wp_validate_redirect( is_string( $url ) ? $url : '', $checkout );
+	}
+
+	/**
+	 * After a successful add that the Buy now button started, go to checkout instead. WooCommerce runs
+	 * this filter only once the add was accepted, so a failed add stays on the product page.
+	 *
+	 * @param string|false $url     Redirect URL WooCommerce would use.
+	 * @param mixed        $product Product being added (WooCommerce passes it from 3.0.0, or null).
+	 * @return string|false
+	 */
+	public function buy_now_redirect( $url, $product = null ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- WooCommerce's add-to-cart request carries no nonce; this only picks between two same-site URLs after the add was accepted.
+		if ( ! isset( $_REQUEST['hoverbuy_buy_now'] ) ) {
+			return $url;
+		}
+		$settings = Settings::get();
+		if ( empty( $settings['buy_now'] ) ) {
+			return $url;
+		}
+		return $this->buy_now_url( $product instanceof \WC_Product ? $product->get_id() : 0 );
 	}
 }

@@ -98,11 +98,19 @@
 }
 .hoverbuy-bar__part--button {
 	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
 }
-.hoverbuy-bar__button {
+.hoverbuy-bar__button,
+.hoverbuy-bar__buy-now {
 	margin: 0;
 	white-space: nowrap;
 	cursor: pointer;
+}
+#hoverbuy-bar .hoverbuy-bar__buy-now[hidden] {
+	display: none !important;
 }
 #hoverbuy-bar.hoverbuy-bar--plain .hoverbuy-bar__button {
 	padding: 0.7em 1.4em;
@@ -121,10 +129,34 @@
 #hoverbuy-bar.hoverbuy-bar--btn-color .hoverbuy-bar__button {
 	color: var(--hoverbuy-btn-color);
 }
-#hoverbuy-bar.hoverbuy-bar--radius .hoverbuy-bar__button {
+#hoverbuy-bar.hoverbuy-bar--radius .hoverbuy-bar__button,
+#hoverbuy-bar.hoverbuy-bar--radius .hoverbuy-bar__buy-now {
+	border-radius: var(--hoverbuy-radius);
+}
+/* Buy now is the secondary action: an outline in the button colour (or the bar's text colour) on the bar's background. */
+#hoverbuy-bar.hoverbuy-bar--plain .hoverbuy-bar__buy-now {
+	padding: 0.7em 1.4em;
+	border-radius: 4px;
+	font: inherit;
+	font-weight: 600;
+	line-height: 1.2;
+}
+#hoverbuy-bar .hoverbuy-bar__buy-now,
+#hoverbuy-bar .hoverbuy-bar__buy-now:hover,
+#hoverbuy-bar .hoverbuy-bar__buy-now:focus {
+	border: 1px solid currentColor;
+	background: transparent;
+	color: var(--hoverbuy-btn-bg, var(--hoverbuy-text, inherit));
+	text-decoration: none;
+}
+#hoverbuy-bar .hoverbuy-bar__buy-now:hover {
+	box-shadow: inset 0 0 0 1px currentColor;
+}
+#hoverbuy-bar.hoverbuy-bar--radius .hoverbuy-bar__buy-now {
 	border-radius: var(--hoverbuy-radius);
 }
 .hoverbuy-bar__button:focus-visible,
+.hoverbuy-bar__buy-now:focus-visible,
 .hoverbuy-bar__qty-input:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: 2px;
@@ -166,6 +198,29 @@
 	.hoverbuy-bar__img {
 		width: 40px;
 		height: 40px;
+	}
+	/* Two buttons on a phone: one row, each shrinks and cuts a long label rather than overflow. */
+	.hoverbuy-bar__part--button {
+		flex: 0 1 auto;
+		gap: 6px;
+	}
+	/* With Buy now shown, the price gives way first: it may wrap (a sale price onto two lines). */
+	.hoverbuy-bar__inner:has(.hoverbuy-bar__buy-now:not([hidden])) .hoverbuy-bar__part--price {
+		flex: 1 1 0;
+		min-width: min-content;
+		white-space: normal;
+		line-height: 1.25;
+	}
+	#hoverbuy-bar .hoverbuy-bar__part--button > button {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	#hoverbuy-bar .hoverbuy-bar__part--button > .hoverbuy-bar__buy-now:not([hidden]),
+	#hoverbuy-bar .hoverbuy-bar__part--button > .hoverbuy-bar__button:has(+ .hoverbuy-bar__buy-now:not([hidden])) {
+		padding-right: 0.8em;
+		padding-left: 0.8em;
 	}
 }
 @media (prefers-reduced-motion: reduce) {

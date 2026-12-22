@@ -286,43 +286,54 @@ class SettingsPage {
 			'design'     => array(
 				'title'  => __( 'Design', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 				'fields' => array(
-					'theme_button' => array(
+					'theme_button'  => array(
 						'type'  => 'checkbox',
 						'label' => __( 'Button style', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 						'text'  => __( 'Use theme button styles', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'button_label' => array(
+					'button_label'  => array(
 						'type'        => 'text',
 						'label'       => __( 'Button text', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 						'placeholder' => __( 'The product’s own button text', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'bg_color'     => array(
+					'buy_now'       => array(
+						'type'        => 'checkbox',
+						'label'       => __( 'Buy now', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
+						'text'        => __( 'Add a Buy now button next to Add to cart', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
+						'description' => __( 'Buy now adds the product through its own Add to cart button, then opens the checkout. It is not shown for external products.', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
+					),
+					'buy_now_label' => array(
+						'type'        => 'text',
+						'label'       => __( 'Buy now text', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
+						'placeholder' => __( 'Buy now', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
+					),
+					'bg_color'      => array(
 						'type'  => 'color',
 						'label' => __( 'Background', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'text_color'   => array(
+					'text_color'    => array(
 						'type'  => 'color',
 						'label' => __( 'Text', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'button_bg'    => array(
+					'button_bg'     => array(
 						'type'  => 'color',
 						'label' => __( 'Button background', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'button_color' => array(
+					'button_color'  => array(
 						'type'  => 'color',
 						'label' => __( 'Button text colour', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'border_color' => array(
+					'border_color'  => array(
 						'type'        => 'color',
 						'label'       => __( 'Border', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 						'description' => __( 'Leave a colour empty to keep the theme’s (or the bar’s light default for background and border).', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'shadow'       => array(
+					'shadow'        => array(
 						'type'  => 'checkbox',
 						'label' => __( 'Shadow', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 						'text'  => __( 'Soft shadow on the edge that faces the page', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 					),
-					'radius'       => array(
+					'radius'        => array(
 						'type'        => 'number',
 						'label'       => __( 'Button corner radius', 'hoverbuy-sticky-add-to-cart-bar-for-woocommerce' ),
 						'suffix'      => 'px',
